@@ -1,4 +1,4 @@
-# LAYANG MONSUN — 9 sorties, 12 volcano islands, 18 refits, 6 monsoon fronts, graded landings, flight recorder
+# LAYANG MONSUN v2 — engineless paper glider: 9 sorties, 12 volcano islands, 18 refits, 6 monsoon fronts, wet-paper damage, graded landings
 
 [![make.fun](https://make.fun/badge/best-flight-game-20261219-1200.svg)](https://make.fun/c/best-flight-game-20261219-1200)
 ![rank](https://make.fun/badge/best-flight-game-20261219-1200/Uwihz35/layang-monsun-flight/rank.svg)

@@ -8,7 +8,7 @@
 // the same screenshots and source outline a player would meet.
 // Local check: mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 const ENTRY_NAME = 'LAYANG MONSUN';
-const ENTRY_TAGLINE = '9 sorties, 12 volcano islands, 18 refits, 6 monsoon fronts, graded landings, flight recorder';
+const ENTRY_TAGLINE = 'v2 engineless paper glider: 9 sorties, 12 volcano islands, 18 refits, 6 monsoon fronts, wet-paper damage, graded landings';
 console.log(`${ENTRY_NAME} — ${ENTRY_TAGLINE}`);
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
