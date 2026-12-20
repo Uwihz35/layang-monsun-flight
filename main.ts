@@ -2,13 +2,14 @@
 // The game itself is game/index.html: one self-contained file, no network,
 // a crewed paper glider flying 9 sorties between 12 volcano islands, kept
 // aloft by thermals, ridge lift and ash columns while 6 monsoon fronts soak
-// its paper wing. This program hands that game in: it copies game/ and the
+// its paper wing. v5 adds 3 selectable paper aircraft folds, 12 career
+// feats, cargo weight in kg per sortie and a wind-layer readout. This program hands that game in: it copies game/ and the
 // 4 screenshots/ beside this file into the output directory and writes
 // dossier.json there with the vendored make.fun library, so the judge reads
 // the same screenshots and source outline a player would meet.
 // Local check: mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 const ENTRY_NAME = 'LAYANG MONSUN';
-const ENTRY_TAGLINE = 'v4 engineless paper glider: 9 sorties, 12 volcano islands, 18 refits, 6 monsoon fronts, wet-paper damage, graded landings';
+const ENTRY_TAGLINE = 'v5 engineless paper glider: 9 sorties, 12 volcano islands, 36 rings, 9 rescues, 48 kg cargo, 18 refits, 6 monsoon fronts, 3 paper aircraft, 12 career feats, graded S-D landings';
 console.log(`${ENTRY_NAME} — ${ENTRY_TAGLINE}`);
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
