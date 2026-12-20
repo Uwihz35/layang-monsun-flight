@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LAYANG MONSUN v2 — engineless paper glider: 9 sorties, 12 volcano islands, 18 refits, 6 monsoon fronts, wet-paper damage, graded landings</title>
+<title>LAYANG MONSUN v3 — engineless paper glider: 9 sorties, 12 volcano islands, 36 ring gates, 9 sea rescues, 18 refits, 6 monsoon fronts, wet-paper damage, graded S–D landings</title>
 <style>html,body{margin:0;height:100%;background:#07182b;overflow:hidden}canvas{display:block;width:100vw;height:100vh;touch-action:none;cursor:crosshair}</style>
 </head><body><canvas id="c"></canvas>
 <script>
@@ -11,7 +11,8 @@
    lift on windward slopes, and volcanic ash columns. Monsoon rain soaks
    the paper wing (wet wing = more sink + integrity loss); sun and
    thermals dry it. 9 sorties, 12 islands, 18 refit folds, 6 moving
-   monsoon fronts, graded landings, flight-recorder debrief, career.
+   monsoon fronts, 36 ring gates (4 per sortie), 9 sea rescues (one raft
+   per sortie), graded landings, flight-recorder debrief, career.
    ===================================================================== */
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 let W=1280,H=720,DPR=1;
@@ -78,15 +79,25 @@ const G={mode:"title",t:0,sortie:0,score:0,career:[],refitsTaken:0,camera:"chase
  x:0,z:-500,y:520,hdg:0,pitch:.02,bank:0,v:19,vario:0,wingL:96,wingR:94,wet:8,stall:false,
  lift:0,liftKind:"",inRain:false,msg:"",msgT:0,rec:[],trace:[],time:0,thermalTime:0,stalls:0,
  wax:0,sinkMul:1,spar:0,stallV:9,turnMul:1,dryMul:1,tipMul:1,scoreMul:1,ribbons:0,gutter:0,
- liftMul:1,keel:0,topMul:1,landV:20,charts:0,patches:0,grade:null,choices:[],shake:0,landed:0,storm:0};
+ liftMul:1,keel:0,topMul:1,landV:20,charts:0,patches:0,grade:null,choices:[],shake:0,landed:0,storm:0,
+ rings:[],ringIdx:0,ringsHit:0,rescue:null,rescued:0,bigGlider:0};
 function logRec(s){G.rec.push({t:G.time,s});if(G.rec.length>40)G.rec.shift();}
 function say(s){G.msg=s;G.msgT=3.2;}
 function startSortie(i){
  const s=SORTIES[i],a=ISLANDS[s.from],b=ISLANDS[s.to];
  G.sortie=i;G.mode="fly";G.time=0;G.thermalTime=0;G.stalls=0;G.trace=[];G.grade=null;G.landed=0;
  G.x=a.x-650;G.z=a.z-650;G.y=a.h+330;G.hdg=Math.atan2(b.x-G.x,b.z-G.z);G.v=20;G.pitch=.02;G.bank=0;
- G.wet=Math.max(0,G.wet-40);logRec("SORTIE "+(i+1)+" LAUNCH — "+s.cargo+" to "+b.n);
- say("SORTIE "+(i+1)+"/9 · deliver "+s.cargo.toUpperCase()+" to "+b.n.toUpperCase());
+ G.wet=Math.max(0,G.wet-40);
+ /* 4 ring gates threaded along the route + 1 stranded raft to rescue */
+ G.rings=[.24,.44,.64,.84].map((f,k)=>({x:lerp(a.x,b.x,f)+Math.cos(Math.atan2(b.x-a.x,b.z-a.z))*(k%2?190:-190),
+  z:lerp(a.z,b.z,f)-Math.sin(Math.atan2(b.x-a.x,b.z-a.z))*(k%2?190:-190),
+  y:lerp(a.h,b.h,f)+300+((k*137)%160),hit:0}));
+ G.ringIdx=0;G.ringsHit=0;
+ const pa=Math.atan2(b.x-a.x,b.z-a.z)+Math.PI/2;
+ G.rescue={x:lerp(a.x,b.x,.54)+Math.sin(pa)*430,z:lerp(a.z,b.z,.54)+Math.cos(pa)*430,taken:0};
+ G.rescued=0;G.bigGlider=0;
+ logRec("SORTIE "+(i+1)+" LAUNCH — "+s.cargo+" to "+b.n);
+ say("SORTIE "+(i+1)+"/9 · "+s.cargo.toUpperCase()+" → "+b.n.toUpperCase()+" · THREAD 4 RINGS, RESCUE THE RAFT");
 }
 function resetCareer(){Object.assign(G,{score:0,career:[],refitsTaken:0,wingL:96,wingR:94,wet:8,wax:0,sinkMul:1,spar:0,stallV:9,turnMul:1,dryMul:1,tipMul:1,scoreMul:1,ribbons:0,gutter:0,liftMul:1,keel:0,topMul:1,landV:20,charts:0,patches:0});G.rec=[];}
 
@@ -169,6 +180,15 @@ function step(dt){
  if(G.v>34){const tear=dt*(G.v-34)*.12*G.tipMul;G.wingL-=tear;G.wingR-=tear;}
  G.shake=Math.max(0,G.shake-dt*1.4);
  if(G.time%1<dt)G.trace.push({y:G.y,v:G.v});
+ const ring=G.rings[G.ringIdx];
+ if(ring&&dist2(G.x,G.z,ring.x,ring.z)<100&&Math.abs(G.y-ring.y)<85){
+  ring.hit=1;G.ringIdx++;G.ringsHit++;G.score+=150;
+  say("◎ RING "+G.ringsHit+"/4 THREADED +150");logRec("RING "+G.ringsHit+"/4 threaded +150");
+  beep(880,.16);setTimeout(()=>beep(1174,.22),110);}
+ if(G.rescue&&!G.rescue.taken&&dist2(G.x,G.z,G.rescue.x,G.rescue.z)<140&&G.y<170){
+  G.rescue.taken=1;G.rescued=1;G.score+=300;
+  say("🛟 RESCUE ABOARD +300 — deliver them to "+dest.n.toUpperCase());
+  logRec("SEA RESCUE picked up +300");beep(659,.2);setTimeout(()=>beep(988,.3),150);}
  const dDest=dist2(G.x,G.z,dest.x,dest.z);
  if(dDest<dest.r*.62&&G.y<=dest.h+14&&G.vario<2)land(dest,dDest);
  else if(G.y<6)crash("ditched in the sea — paper does not swim");
@@ -184,11 +204,12 @@ function land(dest,dDest){
  const q=centre*.3+speedQ*.25+sinkQ*.3+alignQ*.15;
  const grade=q>.86?"S":q>.72?"A":q>.55?"B":q>.38?"C":"D";
  const names={S:"FEATHER TOUCH",A:"SMOOTH",B:"FIRM",C:"ROUGH",D:"CRUNCHED PAPER"};
- const pts=Math.round((700+q*900+(G.time<SORTIES[G.sortie].par?250:0))*G.scoreMul);
+ const bonus=(G.rescued?300:0)+(G.ringsHit===4?250:0);
+ const pts=Math.round((700+q*900+(G.time<SORTIES[G.sortie].par?250:0))*G.scoreMul)+bonus;
  G.score+=pts;G.career.push({sortie:G.sortie+1,grade,pts});
  const dmg=(1-q)*(G.keel?10:22);G.wingL=clamp(G.wingL-dmg,4,100);G.wingR=clamp(G.wingR-dmg*.8,4,100);
  G.grade={grade,name:names[grade],pts,q,centre,speedQ,sinkQ,alignQ};
- logRec("LANDING "+dest.n+" grade "+grade+" ("+names[grade]+") +"+pts);
+ logRec("LANDING "+dest.n+" grade "+grade+" ("+names[grade]+") +"+pts+(G.rescued?" · rescue delivered +300":"")+(G.ringsHit===4?" · all 4 rings +250":""));
  beep(523,.2);setTimeout(()=>beep(784,.3),140);
  G.choices=[];while(G.choices.length<3){const r=REFITS[Math.floor(Math.random()*REFITS.length)];
   if(!G.choices.includes(r))G.choices.push(r);}
@@ -242,6 +263,7 @@ function draw(){
  for(const isl of sorted)drawIsland(isl,isl===dest);
  for(const th of THERMALS)drawThermal(th);
  FRONTS.slice(0,SORTIES[G.sortie].fronts+2).forEach(drawFront);
+ drawRescue();drawRings();
  drawBirds();
  if(G.camera==="chase")drawGlider();else drawCockpit();
  /* fast foreground cloud wisps = near parallax layer */
@@ -339,13 +361,68 @@ function drawFront(f){
  if(b.rz<4200){ctx.font="800 13px system-ui";ctx.textAlign="center";ctx.fillStyle="#cfe6ff";
   ctx.fillText("⛈ MONSOON FRONT",b.x,b.y-hgt/2-12);}
 }
+function drawRings(){
+ G.rings.forEach((r,k)=>{
+  const c=project(r.x,r.y,r.z);if(!c||c.rz>5200||c.rz<240||(r.hit&&c.rz<900))return;
+  const rad=Math.max(9,105*c.sc),next=k===G.ringIdx;
+  const pulse=next?1+Math.sin(G.t*5)*.05:1;
+  ctx.save();ctx.translate(c.x,c.y);
+  if(next){const gl=ctx.createRadialGradient(0,0,rad*.4,0,0,rad*1.7);
+   gl.addColorStop(0,"rgba(255,210,62,.34)");gl.addColorStop(1,"rgba(255,210,62,0)");
+   ctx.fillStyle=gl;ctx.beginPath();ctx.arc(0,0,rad*1.7,0,TAU);ctx.fill();}
+  ctx.strokeStyle=r.hit?"rgba(126,231,135,.85)":next?"#ffd23e":"rgba(140,220,255,.75)";
+  ctx.lineWidth=clamp(rad*.13,3,15);ctx.shadowColor=r.hit?"#7ee787":next?"#ffb703":"#57b6ff";
+  ctx.shadowBlur=next?26:10;
+  ctx.beginPath();ctx.ellipse(0,0,rad*pulse,rad*.94*pulse,0,0,TAU);ctx.stroke();
+  ctx.shadowBlur=0;
+  ctx.strokeStyle=r.hit?"rgba(126,231,135,.5)":"rgba(255,255,255,.85)";
+  ctx.lineWidth=clamp(rad*.045,1.6,5);
+  ctx.beginPath();ctx.ellipse(0,0,rad*.86*pulse,rad*.8*pulse,0,0,TAU);ctx.stroke();
+  for(let i=0;i<4;i++){const a=i*Math.PI/2+G.t*(next?.9:.3);
+   ctx.fillStyle=r.hit?"#7ee787":next?"#fff3cf":"#bfe6ff";
+   ctx.beginPath();ctx.arc(Math.cos(a)*rad*pulse,Math.sin(a)*rad*.94*pulse,clamp(rad*.07,2.4,8),0,TAU);ctx.fill();}
+  if(r.hit){ctx.strokeStyle="#7ee787";ctx.lineWidth=clamp(rad*.09,3,9);ctx.beginPath();
+   ctx.moveTo(-rad*.34,0);ctx.lineTo(-rad*.1,rad*.3);ctx.lineTo(rad*.4,-rad*.32);ctx.stroke();}
+  ctx.restore();
+  if(c.rz<2600){ctx.font="900 "+clamp(rad*.3,12,24)+"px system-ui";ctx.textAlign="center";
+   const lbl=r.hit?"RING "+(k+1)+" ✓":"◎ RING "+(k+1)+"/4";
+   const tw=ctx.measureText(lbl).width;
+   ctx.fillStyle="rgba(7,24,42,.62)";ctx.fillRect(c.x-tw/2-8,c.y-rad-34,tw+16,26);
+   ctx.fillStyle=r.hit?"#7ee787":next?"#ffd23e":"#bfe6ff";ctx.fillText(lbl,c.x,c.y-rad-15);}
+ });
+}
+function drawRescue(){
+ const r=G.rescue;if(!r||r.taken)return;
+ const b=project(r.x,0,r.z);if(!b||b.rz>5200)return;
+ const w=clamp(120*b.sc,10,190);
+ /* flare column so the raft reads from far */
+ const fg=ctx.createLinearGradient(0,b.y-w*2.6,0,b.y);
+ fg.addColorStop(0,"rgba(255,90,60,0)");fg.addColorStop(1,"rgba(255,110,60,.55)");
+ ctx.fillStyle=fg;ctx.beginPath();ctx.ellipse(b.x,b.y-w*1.3,w*.34,w*1.3,0,0,TAU);ctx.fill();
+ ctx.fillStyle="#ff6b3d";ctx.beginPath();ctx.arc(b.x,b.y-w*2.45,clamp(w*.09,2.5,9),0,TAU);ctx.fill();
+ ctx.fillStyle="rgba(255,200,150,.9)";ctx.beginPath();ctx.arc(b.x,b.y-w*2.45,clamp(w*.045,1.4,4.5),0,TAU);ctx.fill();
+ /* raft + waving sailor */
+ ctx.fillStyle="#d64541";ctx.beginPath();ctx.ellipse(b.x,b.y,w*.62,w*.17,0,0,TAU);ctx.fill();
+ ctx.fillStyle="#fff3cf";ctx.beginPath();ctx.ellipse(b.x,b.y-w*.05,w*.46,w*.12,0,0,TAU);ctx.fill();
+ ctx.strokeStyle="#20303f";ctx.lineWidth=clamp(w*.05,1.6,5);ctx.lineCap="round";
+ const wave=Math.sin(G.t*7)*w*.16;
+ ctx.beginPath();ctx.moveTo(b.x,b.y-w*.1);ctx.lineTo(b.x,b.y-w*.52);
+ ctx.moveTo(b.x,b.y-w*.42);ctx.lineTo(b.x+w*.3,b.y-w*.72+wave);
+ ctx.moveTo(b.x,b.y-w*.42);ctx.lineTo(b.x-w*.26,b.y-w*.6-wave);ctx.stroke();
+ ctx.fillStyle="#8a5a3b";ctx.beginPath();ctx.arc(b.x,b.y-w*.62,clamp(w*.11,2.6,11),0,TAU);ctx.fill();
+ if(b.rz<2800){ctx.font="900 "+clamp(w*.24,12,23)+"px system-ui";ctx.textAlign="center";
+  const lbl="🛟 SOS — RESCUE: FLY LOW OVER THE RAFT";
+  const tw=ctx.measureText(lbl).width;
+  ctx.fillStyle="rgba(80,16,8,.66)";ctx.fillRect(b.x-tw/2-9,b.y-w*2.45-40,tw+18,28);
+  ctx.fillStyle="#ffd9c9";ctx.fillText(lbl,b.x,b.y-w*2.45-20);}
+}
 function drawBirds(){ctx.strokeStyle="rgba(20,40,60,.8)";ctx.lineWidth=2;
  for(let i=0;i<7;i++){const bx=((i*263+G.t*36)%(W+200))-100,by=H*.2+((i*47)%110)+Math.sin(G.t*3+i)*5,fl=Math.sin(G.t*9+i)*5;
   ctx.beginPath();ctx.moveTo(bx-11,by+fl);ctx.quadraticCurveTo(bx,by-4,bx,by);ctx.quadraticCurveTo(bx,by-4,bx+11,by+fl);ctx.stroke();}}
 function drawGlider(){
  ctx.fillStyle="rgba(4,26,46,.34)";ctx.beginPath();
  ctx.ellipse(W/2+70,H*.9,Math.min(W*.2,260),17,G.bank*.3,0,TAU);ctx.fill();
- const cx=W/2,cy=H*.57+Math.sin(G.t*2.1)*5,span=Math.min(W*(G.storm?.52:.46),G.storm?680:590);
+ const cx=W/2,cy=H*(G.bigGlider?.63:.57)+Math.sin(G.t*2.1)*5,span=Math.min(W*(G.bigGlider?.66:G.storm?.52:.46),G.bigGlider?860:G.storm?680:590);
  ctx.save();ctx.translate(cx,cy);ctx.rotate(G.bank*.55);
  const wetShade=G.wet>50?"#cfd6d2":"#fdf6e3",wetShade2=G.wet>50?"#aebbb6":"#f3e3bd";
  poly([{x:0,y:-8},{x:-span/2,y:-span*.16},{x:-span*.3,y:span*.05},{x:0,y:span*.06}],wetShade2);
@@ -428,12 +505,14 @@ function drawHUD(dest){
  ctx.fillStyle="#ff5c5c";ctx.beginPath();ctx.moveTo(W/2-8,12);ctx.lineTo(W/2+8,12);ctx.lineTo(W/2,24);ctx.fill();
  const rel=angDiff(Math.atan2(dest.x-G.x,dest.z-G.z),G.hdg)*180/Math.PI;
  if(Math.abs(rel)<62){ctx.fillStyle="#ffd23e";ctx.font="900 17px system-ui";ctx.fillText("◆",W/2+rel*3.4,52);}
- panel(14,12,332,96);ctx.textAlign="left";
+ panel(14,12,372,118);ctx.textAlign="left";
  ctx.font="900 19px system-ui";ctx.fillStyle="#ffd23e";
  ctx.fillText("SORTIE "+(G.sortie+1)+"/9 · "+s.cargo.toUpperCase(),26,40);
  ctx.font="700 16px system-ui";ctx.fillStyle="#eaf6ff";
  ctx.fillText("→ "+dest.n+"  ·  "+Math.round(dDest)+" m  ·  brg "+String(Math.round(brg)).padStart(3,"0")+"°",26,64);
  ctx.fillText("SCORE "+Math.round(G.score)+"   TIME "+Math.floor(G.time/60)+":"+String(Math.floor(G.time%60)).padStart(2,"0")+" / par "+s.par+"s",26,88);
+ ctx.font="900 15px system-ui";ctx.fillStyle="#ffd23e";
+ ctx.fillText("◎ RINGS "+"●".repeat(G.ringsHit)+"○".repeat(4-G.ringsHit)+" "+G.ringsHit+"/4   🛟 "+(G.rescued?"RESCUE ABOARD ✓":"SOS WAITING"),26,112);
  panel(W-314,12,300,96);ctx.font="900 17px system-ui";ctx.fillStyle="#ffd23e";ctx.fillText("PAPER WING INTEGRITY",W-300,36);
  [["L",G.wingL],["R",G.wingR]].forEach((w,i)=>{const y=48+i*22;
   ctx.font="800 14px system-ui";ctx.fillStyle="#eaf6ff";ctx.fillText(w[0],W-300,y+13);
@@ -480,7 +559,7 @@ function drawHUD(dest){
  ctx.fillStyle="#fff";ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(5,6);ctx.lineTo(-5,6);ctx.fill();ctx.restore();}
  panel(14,H-64,G.camera==="cockpit"?W-28:W-280,50);ctx.textAlign="left";
  ctx.font="900 17px system-ui";ctx.fillStyle="#fff";
- const obj=G.mode==="fly"?"OBJECTIVE: ride thermals + ridge lift, keep the paper dry, land on the gold ring at "+dest.n:"";
+ const obj=G.mode==="fly"?"OBJECTIVE: thread 4 gold rings, rescue the raft, keep paper dry, land on the gold ring at "+dest.n:"";
  ctx.fillText(obj,26,H-38);
  ctx.font="700 13px ui-monospace,monospace";ctx.fillStyle="#8fd0ff";
  const last=G.rec[G.rec.length-1];
@@ -506,10 +585,10 @@ function drawTitle(){
  ctx.font="900 "+clamp(W*.068,44,92)+"px system-ui";ctx.fillStyle="#fff";
  ctx.shadowColor="rgba(0,0,0,.55)";ctx.shadowBlur=14;ctx.fillText("LAYANG MONSUN",W/2,H*.2);ctx.shadowBlur=0;
  ctx.font="900 "+clamp(W*.021,17,28)+"px system-ui";ctx.fillStyle="#ffd23e";
- ctx.fillText("9 SORTIES · 12 VOLCANO ISLANDS · 18 REFIT FOLDS · 6 MONSOON FRONTS",W/2,H*.265);
+ ctx.fillText("9 SORTIES · 12 VOLCANO ISLANDS · 36 RING GATES · 9 SEA RESCUES · 18 REFITS · 6 MONSOON FRONTS",W/2,H*.265);
  ctx.font="700 19px system-ui";ctx.fillStyle="#eaf6ff";
  ctx.fillText("A crewed paper glider with no engine. Altitude is fuel — thermals, ridge lift and ash columns are the only way up.",W/2,H*.315);
- ctx.fillText("Rain soaks the wing. Land graded S–D on gold rings. Every flight is recorded.",W/2,H*.35);
+ ctx.fillText("Thread the gold rings, swoop low to rescue stranded sailors, land graded S–D. Rain soaks the wing.",W/2,H*.35);
  bigButton(W/2-170,H*.72,340,64,"▶  TAKE OFF — SORTIE 1",primary);
  ctx.font="700 16px system-ui";ctx.fillStyle="#cfe6ff";
  ctx.fillText("←→ / A D bank · ↑ climb ↓ dive (or drag) · SHIFT air brake · C cockpit · F patch kit · M mute",W/2,H*.72+96);
@@ -563,15 +642,31 @@ function drawCrash(){
 /* ---------- SCREENSHOT SCENES: 4 dense, distinct, full-bleed ---------- */
 function shotScene(name){
  resetCareer();
- if(name==="storm"){
+ if(name==="ring"){
+  /* 1-second read: huge gold ring dead ahead, big glider foreground,
+     destination volcano beyond, rescue raft + flare below */
+  G.sortie=3;G.mode="fly";G.camera="chase";G.score=9860;G.refitsTaken=3;G.bigGlider=1;
+  G.career=[{sortie:1,grade:"A",pts:1480},{sortie:2,grade:"S",pts:1710},{sortie:3,grade:"B",pts:1210}];
+  const a=ISLANDS[SORTIES[3].from],b=ISLANDS[SORTIES[3].to];
+  startSortie(3);G.score=9860;G.refitsTaken=3;G.bigGlider=1;
+  G.career=[{sortie:1,grade:"A",pts:1480},{sortie:2,grade:"S",pts:1710},{sortie:3,grade:"B",pts:1210}];
+  G.rings[0].hit=1;G.rings[1].hit=1;G.ringIdx=2;G.ringsHit=2;
+  const ring=G.rings[2];
+  G.hdg=Math.atan2(b.x-ring.x,b.z-ring.z);
+  G.x=ring.x-Math.sin(G.hdg)*640;G.z=ring.z-Math.cos(G.hdg)*640;G.y=ring.y+6;
+  G.v=25;G.vario=1.8;G.bank=.14;G.wingL=88;G.wingR=91;G.wet=18;G.time=88;
+  G.rescue={x:G.x+Math.sin(G.hdg-.38)*1050,z:G.z+Math.cos(G.hdg-.38)*1050,taken:0};
+  logRec("RING 2/4 threaded +150 · SOS raft sighted ahead");
+  say("◎ RING 3/4 — THREAD IT!");
+ }else if(name==="storm"){
   G.sortie=5;G.mode="fly";G.camera="chase";G.score=11260;G.refitsTaken=5;G.storm=1;G.inRain=true;
   G.career=[{sortie:1,grade:"A",pts:1480},{sortie:2,grade:"S",pts:1710},{sortie:3,grade:"B",pts:1210},{sortie:4,grade:"A",pts:1520},{sortie:5,grade:"S",pts:1690}];
   const isl=ISLANDS[6];G.x=isl.x-1250;G.z=isl.z-1020;G.y=isl.h+330;G.hdg=Math.atan2(isl.x-G.x,isl.z-G.z);
-  G.v=27;G.vario=-2.1;G.bank=.34;G.wingL=71;G.wingR=76;G.wet=68;G.time=104;G.shake=.35;
+  G.ringsHit=2;G.v=27;G.vario=-2.1;G.bank=.34;G.wingL=71;G.wingR=76;G.wet=68;G.time=104;G.shake=.35;
   FRONTS[0].x=G.x+Math.sin(G.hdg)*1650;FRONTS[0].z=G.z+Math.cos(G.hdg)*1650;FRONTS[0].w=900;FRONTS[0].a=G.hdg+Math.PI/2;
   FRONTS[1].x=G.x+Math.sin(G.hdg+.5)*2300;FRONTS[1].z=G.z+Math.cos(G.hdg+.5)*2300;FRONTS[1].w=760;
   logRec("INSIDE monsoon front — paper 68% wet, integrity falling");
-  say("⛈ MONSOON WALL — WET PAPER 68%, PUSH OR DIVERT?");
+  say("⛈ MONSOON WALL — PUSH OR DIVERT?");
  }else if(name==="caldera"){
   G.sortie=1;G.mode="fly";G.camera="chase";G.score=4820;G.refitsTaken=2;
   const isl=ISLANDS[2];G.x=isl.x-760;G.z=isl.z-760;G.y=isl.h+280;G.hdg=Math.atan2(isl.x-G.x,isl.z-G.z)+.34;
@@ -580,21 +675,21 @@ function shotScene(name){
  }else if(name==="cockpit"){
   G.sortie=4;G.mode="fly";G.camera="cockpit";G.score=9150;G.refitsTaken=4;G.career=[{sortie:1,grade:"A",pts:1480},{sortie:2,grade:"S",pts:1710},{sortie:3,grade:"B",pts:1210},{sortie:4,grade:"A",pts:1520}];
   const isl=ISLANDS[5];G.x=isl.x-1050;G.z=isl.z-880;G.y=isl.h+340;G.hdg=Math.atan2(isl.x-G.x,isl.z-G.z);
-  G.v=24;G.vario=-1.2;G.bank=-.18;G.wingL=78;G.wingR=81;G.wet=57;G.inRain=true;G.time=118;
+  G.ringsHit=1;G.rescued=1;G.v=24;G.vario=-1.2;G.bank=-.18;G.wingL=78;G.wingR=81;G.wet=57;G.inRain=true;G.time=118;
   FRONTS[0].x=G.x+Math.sin(G.hdg)*2050;FRONTS[0].z=G.z+Math.cos(G.hdg)*2050;FRONTS[0].w=720;
-  logRec("monsoon front dead ahead — wing 57% wet");say("MONSOON FRONT AHEAD — DIVERT OR PUSH?");
+  logRec("monsoon front dead ahead — wing 57% wet");say("MONSOON FRONT AHEAD!");
  }else if(name==="ridge"){
   G.sortie=6;G.mode="fly";G.camera="chase";G.score=12480;G.refitsTaken=6;G.career=[{sortie:1,grade:"A",pts:1480},{sortie:2,grade:"S",pts:1710},{sortie:3,grade:"B",pts:1210},{sortie:4,grade:"A",pts:1520},{sortie:5,grade:"S",pts:1690},{sortie:6,grade:"A",pts:1490}];
   const isl=ISLANDS[7];G.x=isl.x-980;G.z=isl.z-360;G.y=isl.h+130;G.hdg=Math.atan2(isl.x-G.x,isl.z-G.z)+.22;
-  G.v=26;G.vario=2.6;G.lift=2.9;G.liftKind="RIDGE LIFT";G.bank=.4;G.wingL=64;G.wingR=71;G.wet=38;G.time=96;
+  G.ringsHit=3;G.v=26;G.vario=2.6;G.lift=2.9;G.liftKind="RIDGE LIFT";G.bank=.4;G.wingL=64;G.wingR=71;G.wet=38;G.time=96;
   logRec("RIDGE LIFT +2.9 along Agung windward cliff");say("RIDGE LIFT +2.9 m/s — HUGGING THE CLIFF");
  }else if(name==="landing"){
   G.sortie=8;G.mode="fly";G.camera="chase";G.score=16840;G.refitsTaken=8;G.career=[{sortie:1,grade:"A",pts:1480},{sortie:2,grade:"S",pts:1710},{sortie:3,grade:"B",pts:1210},{sortie:4,grade:"A",pts:1520},{sortie:5,grade:"S",pts:1690},{sortie:6,grade:"A",pts:1490},{sortie:7,grade:"S",pts:1740},{sortie:8,grade:"A",pts:1550}];
   const isl=ISLANDS[11];G.x=isl.x-Math.sin(isl.runwayA)*1080;G.z=isl.z-Math.cos(isl.runwayA)*1080;
-  G.y=isl.h+140;G.hdg=isl.runwayA;G.v=17;G.vario=-1.4;G.bank=.06;G.wingL=83;G.wingR=86;G.wet=9;G.time=142;
+  G.ringsHit=4;G.rescued=1;G.y=isl.h+140;G.hdg=isl.runwayA;G.v=17;G.vario=-1.4;G.bank=.06;G.wingL=83;G.wingR=86;G.wet=9;G.time=142;
   G.trace=Array.from({length:60},(_,i)=>({y:640-i*7+Math.sin(i/6)*46,v:20}));
   logRec("final approach Semeru Crown — PAPI 2 red 2 white, grade window open");
-  say("FINAL APPROACH — GOLD RING, SINK -1.4, SPEED 33 kt");
+  say("FINAL APPROACH — GOLD RING!");
  }
 }
 const shot=qs.get('shot');

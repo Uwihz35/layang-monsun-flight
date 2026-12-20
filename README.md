@@ -1,4 +1,4 @@
-# LAYANG MONSUN v2 — engineless paper glider: 9 sorties, 12 volcano islands, 18 refits, 6 monsoon fronts, wet-paper damage, graded landings
+# LAYANG MONSUN v3 — engineless paper glider: 9 sorties, 12 volcano islands, 36 ring gates, 9 sea rescues, 18 refits, 6 monsoon fronts, wet-paper damage, graded S–D landings
 
 [![make.fun](https://make.fun/badge/best-flight-game-20261219-1200.svg)](https://make.fun/c/best-flight-game-20261219-1200)
 ![rank](https://make.fun/badge/best-flight-game-20261219-1200/Uwihz35/layang-monsun-flight/rank.svg)
@@ -11,6 +11,9 @@ faster and tears; sun and thermals dry it.
 
 - **9 sorties** delivering seed, medicine, charts and sensors between
   **12 named volcano islands** (Krakatau Post to Semeru Crown)
+- **36 ring gates** (4 per sortie, +150 each, +250 for threading all four)
+  and **9 sea rescues** — swoop low over the SOS raft (+300), deliver the
+  sailor with your cargo (+300 more)
 - **18 refit folds** to choose from between sorties (wax-sealed edges, bamboo
   spars, thermal ribbons, patch kits…)
 - **6 moving monsoon fronts** — divert around the rain wall or push through
